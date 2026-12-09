@@ -1,0 +1,74 @@
+# Temporary workflow for the fork WJDdidi-1/connector-x only. It runs the
+# format, clippy and unit-test commands of ci.yml on the ci-488/* branches.
+# Each of those branches is the fix branch plus one commit that only adds
+# this file, so the code under test is the fix branch's code. This file is
+# not part of any pull request.
+name: ci-488 (fork only)
+
+on:
+  push:
+    branches: ["ci-488/**"]
+
+env:
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
+
+jobs:
+  fmt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Is the code formatted?
+        run: cargo fmt --all -- --check -q
+
+  clippy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl postgresql-client build-essential pkg-config libssl-dev git sqlite3 libsqlite3-dev mysql-client python3 python3-pip libkrb5-dev libclang-dev
+        env:
+          DEBIAN_FRONTEND: noninteractive
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Clippy linting
+        run: cargo clippy --features all --all --all-targets -- -D warnings
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl postgresql-client build-essential pkg-config libssl-dev git sqlite3 libsqlite3-dev mysql-client python3 python3-pip libkrb5-dev libclang-dev
+        env:
+          DEBIAN_FRONTEND: noninteractive
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Run unit tests
+        run: cargo test --locked --lib --features all
+
+  # Smaller feature set, so it finishes first and gives an early signal.
+  test-sqlite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Run the SQLite unit tests
+        run: cargo test --locked --lib --features src_sqlite,dst_arrow -- sources::sqlite
