@@ -1,7 +1,7 @@
 # Temporary workflow for the fork WJDdidi-1/connector-x only. It runs the
 # format, clippy and unit-test commands of ci.yml on a branch other than
 # `main`, which the `push` trigger of ci.yml does not cover. It is not part
-# of any pull request. GitHub indexes the `workflow_dispatch` trigger only on a push without `[skip ci]`.
+# of any pull request.
 name: ci-488 (fork only)
 
 on:
